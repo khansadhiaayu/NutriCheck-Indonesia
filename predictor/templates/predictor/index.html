@@ -1,0 +1,178 @@
+{% extends "predictor/base.html" %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Kolom Kiri: Form Input -->
+    <div class="col-lg-6">
+        <div class="card p-4">
+            <h4 class="fw-bold text-success mb-1">Cek Kategori Gizi Menu</h4>
+        
+
+            <!-- Kotak Pencarian Seluruh 1.346 Menu CSV -->
+            <div class="mb-3 p-2 bg-light rounded border">
+                <label class="form-label small fw-bold text-success mb-1">Cari Cepat:</label>
+                <input type="text" id="cari_dataset" list="daftar_menu_csv" class="form-control form-control-sm"
+                    placeholder="Ketik nama makanan/minuman... (misal: Ayam, Soto, Kopi, Teh, Tempe)"
+                    oninput="pilihDariPencarian(this.value)">
+                <datalist id="daftar_menu_csv">
+                    {% for item in semua_menu %}
+                    <option value="{{ item.nama }}"></option>
+                    {% endfor %}
+                </datalist>
+            </div>
+
+            <!-- Tombol Klik Cepat Makanan & Minuman -->
+            <div class="mb-3">
+                <span class="small fw-semibold d-block mb-1 text-secondary">Contoh Makanan Populer ({{ contoh_makanan|length }} Menu):</span>
+                <div class="d-flex flex-wrap gap-1 mb-2 p-2 border rounded bg-white" style="max-height: 115px; overflow-y: auto;">
+                    {% for m in contoh_makanan %}
+                    <button type="button" class="btn btn-sm btn-outline-success"
+                        onclick="isiContoh('{{ m.nama }}', {{ m.calories }}, {{ m.proteins }}, {{ m.fat }}, {{ m.carbohydrate }})">
+                        {{ m.nama }}
+                    </button>
+                    {% endfor %}
+                </div>
+
+                <span class="small fw-semibold d-block mb-1 text-secondary">Contoh Minuman Populer ({{ contoh_minuman|length }} Menu):</span>
+                <div class="d-flex flex-wrap gap-1 p-2 border rounded bg-white" style="max-height: 115px; overflow-y: auto;">
+                    {% for d in contoh_minuman %}
+                    <button type="button" class="btn btn-sm btn-outline-primary"
+                        onclick="isiContoh('{{ d.nama }}', {{ d.calories }}, {{ d.proteins }}, {{ d.fat }}, {{ d.carbohydrate }})">
+                        {{ d.nama }}
+                    </button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <form method="POST">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Nama Makanan / Minuman</label>
+                    <input type="text" id="nama_makanan" name="nama_makanan" class="form-control" placeholder="Contoh: Nasi Goreng" required>
+                </div>
+                <div class="row g-2">
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold">Kalori (kkal)</label>
+                        <input type="number" step="0.1" min="0" id="calories" name="calories" class="form-control" placeholder="0.0" required>
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold">Protein (gram)</label>
+                        <input type="number" step="0.1" min="0" id="proteins" name="proteins" class="form-control" placeholder="0.0" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-semibold">Lemak Total (gram)</label>
+                        <input type="number" step="0.1" min="0" id="fat" name="fat" class="form-control" placeholder="0.0" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-semibold">Karbohidrat (gram)</label>
+                        <input type="number" step="0.1" min="0" id="carbohydrate" name="carbohydrate" class="form-control" placeholder="0.0" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-success w-100 fw-bold py-2">Klasifikasikan Sekarang</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Kolom Kanan: Hasil Prediksi -->
+    <div class="col-lg-6">
+        <div class="card p-4 h-100">
+            <h4 class="fw-bold mb-3">Hasil Klasifikasi Model</h4>
+            {% if hasil %}
+                <div class="alert {% if hasil.is_padat_energi %}alert-warning border-warning{% else %}alert-success border-success{% endif %}">
+                    <span class="badge {% if hasil.is_padat_energi %}bg-danger{% else %}bg-success{% endif %} mb-2">
+                        Keyakinan Model: {{ hasil.keyakinan }}%
+                    </span>
+                    <h5 class="fw-bold mb-1">{{ hasil.nama_makanan }}</h5>
+                    <h4 class="fw-bold {% if hasil.is_padat_energi %}text-danger{% else %}text-success{% endif %}">
+                        {{ hasil.kategori }}
+                    </h4>
+                    <hr>
+                    <p class="mb-0 small">{{ hasil.saran }}</p>
+                </div>
+
+                <div class="row text-center g-2 mt-2">
+                    <div class="col-3"><div class="p-2 bg-light rounded"><strong>{{ hasil.calories }}</strong><br><small class="text-muted">kkal</small></div></div>
+                    <div class="col-3"><div class="p-2 bg-light rounded"><strong>{{ hasil.proteins }}g</strong><br><small class="text-muted">Protein</small></div></div>
+                    <div class="col-3"><div class="p-2 bg-light rounded"><strong>{{ hasil.fat }}g</strong><br><small class="text-muted">Lemak</small></div></div>
+                    <div class="col-3"><div class="p-2 bg-light rounded"><strong>{{ hasil.carbohydrate }}g</strong><br><small class="text-muted">Karbo</small></div></div>
+                </div>
+            {% else %}
+                <div class="text-center text-muted my-auto py-5">
+                    <p class="mb-1 fw-semibold">Belum ada data yang diklasifikasikan.</p>
+                    <p class="small">Silakan cari menu dari dataset, klik salah satu tombol contoh, atau isi manual untuk melihat hasil prediksi Random Forest.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Tabel Riwayat Prediksi -->
+<div class="card p-4 mt-4">
+    <h5 class="fw-bold mb-3">Riwayat Pengecekan Gizi</h5>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Nama Menu</th>
+                    <th>Kalori</th>
+                    <th>Protein</th>
+                    <th>Lemak</th>
+                    <th>Karbo</th>
+                    <th>Kategori Gizi</th>
+                    <th>Keyakinan</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in riwayat %}
+                <tr>
+                    <td class="fw-semibold">{{ item.nama_makanan }}</td>
+                    <td>{{ item.calories }} kkal</td>
+                    <td>{{ item.proteins }} g</td>
+                    <td>{{ item.fat }} g</td>
+                    <td>{{ item.carbohydrate }} g</td>
+                    <td>
+                        <span class="badge {% if item.is_padat_energi %}bg-danger{% else %}bg-success{% endif %}">
+                            {{ item.hasil_kategori }}
+                        </span>
+                    </td>
+                    <td>{{ item.probabilitas }}%</td>
+                    <td>
+                        <form method="POST" action="{% url 'hapus_riwayat' item.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center text-muted py-3">Belum ada riwayat tersimpan.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const SEMUA_MENU = {{ semua_menu_json|safe }};
+
+function isiContoh(nama, cal, prot, fat, carb) {
+    document.getElementById('nama_makanan').value = nama;
+    document.getElementById('calories').value = cal;
+    document.getElementById('proteins').value = prot;
+    document.getElementById('fat').value = fat;
+    document.getElementById('carbohydrate').value = carb;
+}
+
+function pilihDariPencarian(keyword) {
+    const dicari = keyword.trim().toLowerCase();
+    const cocok = SEMUA_MENU.find(item => item.nama.toLowerCase() === dicari);
+    if (cocok) {
+        isiContoh(cocok.nama, cocok.calories, cocok.proteins, cocok.fat, cocok.carbohydrate);
+    }
+}
+</script>
+{% endblock %}
