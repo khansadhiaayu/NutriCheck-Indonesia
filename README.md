@@ -3,7 +3,7 @@
 **Identitas Mahasiswa**
 - **Nama:** Ayu Dhia Khansa
 - **NIM:** 253307009
-- **Kelas:** TI-3A (Teknologi Informasi - Politeknik Negeri Madiun)
+- **Kelas:** 3A 
 - **Mata Kuliah:** Sistem Cerdas (Proyek Akhir / UAS - Modul 15)
 
 ---
